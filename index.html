@@ -291,7 +291,7 @@ dialog::backdrop { background: rgba(28, 42, 67, .45); }
 <div id="app"><div class="loading">Loading…</div></div>
 <noscript>Please turn on JavaScript to use this website.</noscript>
 <script>
-/* English Read-Aloud Practice — version 2026-11-22
+/* English Read-Aloud Practice — version 2026-12-02
    One file for the whole website. Settings live in config.js. */
 document.title = (window.APP_CONFIG && window.APP_CONFIG.SITE_NAME) || 'English Practice';
 /* =====================================================================
@@ -517,6 +517,18 @@ const Scoring = (() => {
     return false;
   }
 
+  // Small slips count as the same word: one letter added, missing or changed, for words of 5+ letters
+  function nearOk(a, b) {
+    if (a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return edits + (a.length - i) + (b.length - j) <= 1;
+  }
+
   // Word-level alignment (edit distance with merges and splits)
   function align(exp, rec, acc) {
     const n = exp.length, m = rec.length, W = m + 1;
@@ -535,7 +547,7 @@ const Scoring = (() => {
     // split: rec[j-1] + rec[j] heard for one passage word
     const rPair = rec.map((t, j) => j === 0 ? null : pairTargets(rec[j - 1].w, t.w, rec[j - 1].k, t.k, null));
     const rPairKey = rec.map((t, j) => j === 0 ? null : rec[j - 1].k + ' ' + t.k);
-    const same = (i, j) => eId[i] === rId[j] || (eG[i] >= 0 && eG[i] === rG[j]) || (hasAcc && accSingle.has(eId[i] * 1e6 + rId[j]));
+    const same = (i, j) => eId[i] === rId[j] || (eG[i] >= 0 && eG[i] === rG[j]) || nearOk(exp[i].k, rec[j].k) || (hasAcc && accSingle.has(eId[i] * 1e6 + rId[j]));
     const mergeOk = (i, j) => inTargets(eMerge[i], rec[j].k);
     const splitOk = (i, j) => inTargets(rPair[j], exp[i].k) || (acc.split.size > 0 && acc.split.has(exp[i].k + '|' + rPairKey[j]));
 
@@ -1429,8 +1441,8 @@ function viewLogin(error) {
       ${error ? `<div class="error-box">${esc(error)}</div>` : ''}
       <label class="field"><span>Username <span class="zh">用戶名稱</span></span>
         <input name="username" autocapitalize="none" autocomplete="username" spellcheck="false" required></label>
-      <label class="field"><span>PIN <span class="zh">密碼</span></span>
-        <input name="pin" type="password" inputmode="numeric" autocomplete="current-password" class="pin" required></label>
+      <label class="field"><span>PIN or password <span class="zh">密碼</span></span>
+        <input name="pin" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
       <button class="btn primary big" style="width:100%">Log in <span class="zh" style="color:#fff">登入</span></button>
     </form>
     ${DEMO ? `<div class="sheet"><h3>Try the demo</h3><p class="small muted">Jackson's PIN is 111111 and Chris's is 222222, or tap a button.</p>
