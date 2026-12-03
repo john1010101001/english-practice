@@ -20,5 +20,5 @@ window.APP_CONFIG = {
 
   // Used inside the system only; no emails are ever sent to it.
   // Don't change it after you have added students.
-  STUDENT_EMAIL_DOMAIN: 'pupils.my-english-site.app'
+  STUDENT_EMAIL_DOMAIN: 'my-english-site.app'
 };
